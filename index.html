@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Logging, Tracing &amp; Monitoring for LLM Apps</title>
+<meta name="claude:search" content="A full-screen, slide-style interactive lesson on logging, tracing and monitoring LLM applications and agents: a customer-complaint investigation, logs versus traces versus metrics, a log builder with PII redaction, a live monitoring dashboard with incident buttons, observability tools, an agent trace debugging detective game, an agent evaluation scorecard and a quiz. Bright colors, moves sideways.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;background:#150b3d;color:#fff;font:500 clamp(15px,1.5vw,20px)/1.45 Figtree,system-ui,sans-serif}
+main{flex:1;min-height:0;position:relative}
+.s{position:absolute;inset:0;overflow:auto;display:flex;padding:20px;visibility:hidden;opacity:0;transform:translateX(60px) scale(.96);transition:.45s;background:radial-gradient(circle at 15% 10%,var(--g),transparent 55%),radial-gradient(circle at 90% 95%,var(--h),transparent 50%)}
+.s.on{visibility:visible;opacity:1;transform:none}.in{margin:auto;width:min(1000px,100%);text-align:center}
+h1,h2,.huge{font-family:Unbounded,system-ui,sans-serif;line-height:1.15;margin:0 0 14px}h1,h2{font-size:clamp(1.5rem,3.8vw,2.9rem)}
+button{font:700 1em Figtree,system-ui,sans-serif;border:0;border-radius:14px;padding:11px 18px;background:#fff;color:#1c1050;cursor:pointer;box-shadow:0 5px 0 #0005}
+button:active{transform:translateY(4px);box-shadow:none}button:focus-visible{outline:3px solid #ffe14d;outline-offset:2px}
+button:disabled{opacity:.6;cursor:default}
+.y{background:#ffe14d}.r{background:#ff4d7d!important;color:#fff!important}.g{background:#19e0a3!important}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;margin:14px 0}
+.box{background:#0d0630cc;border:2px solid #fff3;border-radius:20px;padding:16px;margin:12px 0}
+.huge{font-size:clamp(1.1rem,2.4vw,1.8rem)}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.m3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;text-align:left}.m3 b{font-size:1.2em}
+.ref{color:#ffe14d;font-weight:700}.sm{opacity:.85;font-size:.9em}.ans{text-align:left}
+.bar{height:14px;border-radius:9px;background:#fff2;overflow:hidden;margin:3px 0 8px}.bar i{display:block;height:100%;background:#ffe14d;border-radius:9px;transition:width .4s}
+pre,.term{background:#06021a;border-radius:14px;padding:14px;text-align:left;font:600 .85em/1.5 ui-monospace,Menlo,Consolas,monospace;overflow:auto;margin:10px 0;white-space:pre-wrap;word-break:break-word}
+.hit{color:#19e0a3;font-weight:700}.miss{color:#ff4d7d;font-weight:700}
+.sp{display:flex;align-items:flex-end;gap:3px;height:56px}.sp i{flex:1;background:#19e0a3;border-radius:3px 3px 0 0;min-height:2px}.sp i.x{background:#ff4d7d}
+.card{padding:12px}.st{display:block;width:100%;text-align:left;margin:8px 0}
+.chip{display:inline-block;background:#fff2;border-radius:10px;padding:3px 10px;margin:3px;font-size:.9em}.chip.r{background:#ff4d7d}
+footer{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;background:#0d0630;flex-wrap:wrap}
+#pips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#pips button{width:14px;height:14px;padding:0;border-radius:9px;background:#fff4;box-shadow:none}#pips button.on{width:34px;background:#ffe14d}
+#tm{font-size:.85em;opacity:.8;min-width:7.5em;text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main>
+<!-- 1 hook -->
+<section class="s" data-t="2 min" style="--g:#7b2ff7;--h:#f72f8e"><div class="in"><h1>“Your bot lied to me!”</h1>
+<p>A customer says the bot told them their order shipped. It never did. You open your tools. What can you see?</p>
+<div class="row"><button class="y" data-k="0">🖥 Server logs</button><button class="y" data-k="1">📝 Prompt + response log</button><button class="y" data-k="2">🧵 Trace</button></div>
+<div class="box ans" id="h-out" aria-live="polite">Try them in order.</div></div></section>
+
+<!-- 2 pillars -->
+<section class="s" data-t="2 min" style="--g:#0072ff;--h:#00c6a7"><div class="in"><h2>Logs, traces, metrics</h2><p>Three views of the same system. Tap each.</p>
+<div class="cols" id="pil"></div><div class="box" id="pil-i" aria-live="polite">Each one answers a different question.</div></div></section>
+
+<!-- 3 log builder -->
+<section class="s" data-t="3 min" style="--g:#ff512f;--h:#7b2ff7"><div class="in"><h2>Build a useful log</h2>
+<p>Toggle the fields you would record for one request.</p>
+<div class="row" id="l-btns"></div><div class="row"><button id="l-red">🔒 Redact personal data: OFF</button></div>
+<pre id="l-json" aria-live="polite"></pre><div class="box"><b id="l-score"></b><div class="bar"><i id="l-bar"></i></div><span id="l-msg" class="sm"></span></div></div></section>
+
+<!-- 4 dashboard -->
+<section class="s" data-t="4 min" style="--g:#d6006e;--h:#ff9500"><div class="in"><h2>Live monitoring</h2>
+<p>Tokens, latency and errors, updated every second. Break something!</p>
+<div class="row" id="d-btns"></div><div class="cols" id="d-cards"></div><div class="box ans" id="d-al" aria-live="polite"></div></div></section>
+
+<!-- 5 tools -->
+<section class="s" data-t="2 min" style="--g:#5b2be0;--h:#00a3c4"><div class="in"><h2>Observability tools</h2><p>You rarely build this from scratch. Tap a tool. (Check each tool’s docs for current features.)</p>
+<div class="row" id="t-btns"></div><div class="box ans" id="t-i" aria-live="polite">Most tools plug in with a decorator, callback or OpenTelemetry.</div>
+<pre># syntax varies by tool
+@observe()
+def answer(question):
+    docs = search(question)       # becomes a span
+    return llm(question, docs)    # becomes a span
+# every call now shows up as a trace</pre></div></section>
+
+<!-- 6 agent debug -->
+<section class="s" data-t="3 min" style="--g:#00875a;--h:#0052cc"><div class="in"><h2>Debug the agent trace</h2>
+<p>User asked: <span class="ref">“Where is my order 1042?”</span> The agent said “shipped yesterday”. Tap the <b>first</b> step that went wrong.</p>
+<div id="a-steps"></div><div class="box ans" id="a-out" aria-live="polite">Tap any step to inspect its input and output.</div></div></section>
+
+<!-- 7 eval -->
+<section class="s" data-t="3 min" style="--g:#e89500;--h:#d6006e"><div class="in"><h2>Evaluate the whole workflow</h2>
+<p>Expected path: <span class="chip">get_order(“1042”)</span> then answer. Score three agent runs.</p>
+<div class="row" id="e-btns"></div><div class="box ans" id="e-out" aria-live="polite">Pick a run.</div></div></section>
+
+<!-- 8 quiz -->
+<section class="s" data-t="1 min" style="--g:#f72f8e;--h:#19b88a"><div class="in"><h2>Final challenge</h2><div class="box"><p class="huge" id="q"></p><div class="row" id="opts"></div><p id="qfb" aria-live="polite"></p></div></div></section>
+</main>
+<footer><button id="prev" aria-label="Previous slide">◀</button><div id="pips"></div><span id="tm"></span><button id="next" class="y">Next ▶</button></footer>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],add=(p,t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$(p).append(b);return b};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const S=$$('.s');let cur=0;
+function go(i){cur=Math.max(0,Math.min(S.length-1,i));S.forEach((s,j)=>s.classList.toggle('on',j==cur));$$('#pips button').forEach((b,j)=>b.classList.toggle('on',j==cur));$('#tm').textContent='⏱ ~'+S[cur].dataset.t}
+S.forEach((_,i)=>add('#pips','',()=>go(i)).setAttribute('aria-label','Slide '+(i+1)));go(0);
+$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+addEventListener('keydown',e=>{if(e.key=='ArrowRight'||e.key=='PageDown')go(cur+1);if(e.key=='ArrowLeft'||e.key=='PageUp')go(cur-1)});
+
+/* 1 hook */
+const H=['<b>Server log</b><pre>POST /chat  200 OK  3.1 s</pre>Everything is “healthy”, but you cannot see what was asked or answered.','<b>Prompt + response log</b><pre>user: "Where is my order 1042?"\nbot:  "Your order shipped yesterday!"</pre>Now you see the bad answer, but not <i>why</i> the bot said it.','<b>Trace</b><pre>1 LLM plan        0.9 s\n2 get_order("A-1024") → 404 not found\n3 LLM answer      1.1 s  (ignored the 404)</pre><span class="hit">Found it:</span> a wrong tool argument, then the model made up an answer.'];
+$$('[data-k]').forEach(b=>b.onclick=()=>{$('#h-out').innerHTML=H[b.dataset.k];$$('[data-k]').forEach(x=>x.classList.toggle('g',x==b))});
+
+/* 2 pillars */
+const P=[['📝 Logs','What happened?','Timestamped records of single events: the prompt, the response, an error. Great for searching one request.'],['🧵 Traces','Where did it happen?','The journey of one request through every step (spans): retrieval, LLM calls, tool calls, with timings and nesting.'],['📈 Metrics','Is it healthy overall?','Numbers over time: latency percentiles, tokens, cost, error rate. Great for dashboards and alerts.']];
+P.forEach(([t,q,d])=>{const b=add('#pil',t,()=>{$('#pil-i').innerHTML=`<b>${t}: “${q}”</b><br>${d}`;$$('#pil button').forEach(x=>x.classList.toggle('y',x==b))});b.className='card'});
+
+/* 3 log builder */
+const F=['request_id','timestamp','prompt','response','model','prompt_version','tokens','latency_ms','error'];
+const VAL={request_id:'req_8f21',timestamp:'2026-12-13T03:02:11Z',prompt:'Hi, I am Priya (priya@example.com). Where is my order 1042?',response:'Your order shipped yesterday!',model:'model-v1',prompt_version:'v14',tokens:{input:312,output:41},latency_ms:3100,error:null};
+const sel=new Set(['timestamp','prompt']);let red=false;
+F.forEach(f=>add('#l-btns',f,()=>{sel.has(f)?sel.delete(f):sel.add(f);lg()}).dataset.f=f);
+$('#l-red').onclick=()=>{red=!red;lg()};
+function lg(){const o={};F.forEach(f=>{if(sel.has(f)){let v=VAL[f];if(red&&typeof v=='string')v=v.replace(/[\w.]+@[\w.]+/g,'[EMAIL]');o[f]=v}});
+$$('#l-btns button').forEach(b=>b.classList.toggle('g',sel.has(b.dataset.f)));
+$('#l-json').textContent=JSON.stringify(o,null,2);$('#l-red').textContent='🔒 Redact personal data: '+(red?'ON':'OFF');$('#l-red').classList.toggle('g',red);
+const n=sel.size;$('#l-score').textContent=`Debuggability: ${n} / ${F.length} fields`;$('#l-bar').style.width=n/F.length*100+'%';
+const leak=sel.has('prompt')&&!red;$('#l-msg').textContent=leak?'⚠️ Your log now stores an email address. Redact personal data before it is saved.':n<6?'Add more: without model, prompt version, tokens and latency you cannot explain a change in behaviour.':'Good: you can reproduce, compare and cost this request.'}lg();
+
+/* 4 dashboard */
+let mode='ok';const N=24,D={p50:[],p95:[],err:[],tok:[]};
+[['ok','✅ Normal'],['slow','🐌 Slow provider'],['err','💥 Error spike'],['tok','🪙 Prompt bloat']].forEach(([m,l])=>add('#d-btns',l,()=>{mode=m;$$('#d-btns button').forEach(x=>x.classList.toggle('y',x.dataset.m==m))}).dataset.m=m);
+$('#d-btns button').classList.add('y');
+function tick(){const base=mode=='slow'?4200:1200,pe=mode=='err'?.3:.01,tk=mode=='tok'?3200:800;
+const lat=Array.from({length:30},()=>base*(.6+Math.random()*.8)*(Math.random()<.05?2.5:1)).sort((a,b)=>a-b);
+D.p50.push(lat[15]);D.p95.push(lat[28]);D.err.push(lat.filter(()=>Math.random()<pe).length/30);D.tok.push(tk*(.85+Math.random()*.3));
+for(const k in D)if(D[k].length>N)D[k].shift();dash()}
+function sp(a,max,lim){return`<div class="sp">${a.map(v=>`<i class="${v>lim?'x':''}" style="height:${Math.min(100,v/max*100)}%"></i>`).join('')}</div>`}
+function dash(){const l=D.p95.at(-1),e=D.err.at(-1),t=D.tok.at(-1),a=[];
+if(l>3000)a.push('🚨 p95 latency above 3 s: check the provider status, model choice and retries.');
+if(e>.1)a.push('🚨 Error rate above 10%: look at failing traces for rate limits, timeouts or bad tool output.');
+if(t>2000)a.push('🚨 Tokens per request above 2,000: prompt grew, context is bloated, or an agent is looping.');
+$('#d-cards').innerHTML=`<div class="box ans">Latency p50 / p95<br><b>${(D.p50.at(-1)/1000).toFixed(1)} s / ${(l/1000).toFixed(1)} s</b>${sp(D.p95,6000,3000)}</div><div class="box ans">Error rate<br><b>${Math.round(e*100)}%</b>${sp(D.err,.4,.1)}</div><div class="box ans">Tokens / request<br><b>${Math.round(t)}</b> <span class="sm">≈ $${(t*.002).toFixed(2)} per 1k requests</span>${sp(D.tok,4000,2000)}</div>`;
+$('#d-al').innerHTML=a.length?a.join('<br>'):'<span class="hit">All metrics within limits.</span> (illustrative thresholds: p95 3 s, errors 10%, 2,000 tokens)'}
+tick();setInterval(tick,1200);
+
+/* 5 tools */
+const TL=[['Langfuse','Open-source LLM engineering platform: traces, prompt management and evals. Cloud or self-hosted.'],['LangSmith','From the LangChain team: tracing, datasets and evals. Works with or without LangChain.'],['Arize Phoenix','Open-source tracing and evals built on OpenTelemetry conventions. Easy to run locally or in a notebook.'],['Helicone','Proxy-style logging: point your API base URL at it to capture requests, cost and latency.'],['OpenTelemetry','Vendor-neutral standard for traces and metrics. Instrument once, send to any compatible backend.'],['W&B Weave','Tracing and evaluation for LLM apps from Weights & Biases.']];
+TL.forEach(([n,d])=>{const b=add('#t-btns',n,()=>{$('#t-i').innerHTML=`<b>${n}</b><br>${d}`;$$('#t-btns button').forEach(x=>x.classList.toggle('y',x==b))})});
+
+/* 6 agent debug */
+const AS=[['🧠 1. LLM plan','0.9 s · 420 tokens','in:  "Where is my order 1042?"\nout: "I should call get_order."','Fine. The plan matches the question.',0],
+['🔧 2. get_order','0.2 s','in:  {"order_id": "A-1024"}\nout: {"error": 404, "message": "order not found"}','<span class="hit">Root cause.</span> The model passed the wrong order id. Fix argument extraction or validate arguments before calling the tool.',1],
+['🧠 3. LLM answer','1.1 s · 610 tokens','in:  tool result = {"error": 404 ...}\nout: "Your order shipped yesterday!"','Also wrong, but it is the <b>second</b> failure: the model ignored the error. The trace shows the 404 right before it. Fix both: validate arguments and handle tool errors.',0],
+['✅ 4. Final answer','total 2.2 s','"Your order shipped yesterday!"','That is only the symptom the user saw. Look earlier in the trace.',0]];
+AS.forEach((s,i)=>{const b=add('#a-steps',s[0]+'  ·  '+s[1],()=>{$('#a-out').innerHTML=`<pre>${esc(s[2])}</pre>${s[3]}`;$$('#a-steps button').forEach(x=>x.classList.remove('g'));if(s[4])b.classList.add('g')});b.className='st'});
+
+/* 7 eval */
+const EXP=[['get_order','1042']];
+const RUNS=[['Run 1',[['get_order','1042']],true,'Clean run: right tool, right argument, no waste.'],['Run 2',[['get_order','A-1024']],false,'Right tool, wrong argument. The workflow fails even though the tool choice looked fine.'],['Run 3',[['search_web','order 1042'],['get_order','1042'],['get_order','1042'],['get_order','1042']],true,'Right answer, wasteful path: an unneeded search and repeated calls. This costs time and money and hints at a loop.']];
+const pc=v=>Math.round(v*100)+'%',st=(l,v)=>`<div><b>${l}: ${pc(v)}</b><div class="bar"><i style="width:${pc(v)}"></i></div></div>`;
+RUNS.forEach(([n,c,ok,m],i)=>add('#e-btns',n,()=>{
+const tools=EXP.filter(e=>c.some(x=>x[0]==e[0])).length/EXP.length,args=EXP.filter(e=>c.some(x=>x[0]==e[0]&&x[1]==e[1])).length/EXP.length,eff=Math.min(1,EXP.length/c.length);
+$('#e-out').innerHTML=`<div>Actual path: ${c.map(x=>`<span class="chip ${x[1]=='A-1024'?'r':''}">${esc(x[0])}(“${esc(x[1])}”)</span>`).join('→')}</div><div class="m3" style="margin-top:10px">${st('Right tool',tools)}${st('Right arguments',args)}${st('Efficiency',eff)}${st('Task success',ok?1:0)}</div><p>${m}</p><p class="sm">Evaluate the path, not only the final answer.</p>`;
+$$('#e-btns button').forEach((x,j)=>x.classList.toggle('y',j==i))}));
+
+/* 8 quiz */
+const qs=[['Why log the prompt version with every request?',['To compress logs','To know which prompt change caused a behaviour change','To lower token cost'],1],['One step in a trace (an LLM or tool call) is called a…',['Span','Metric','Epoch'],0],['Tokens per request suddenly jump. Likely cause?',['Prompt bloat or a looping agent','A faster CPU','Better answers'],0],['To evaluate an agent you should check…',['Only the final answer','The path too: tools, arguments and steps','Only latency'],1]];
+let n=0,score=0,tried=false;
+function quiz(){$('#opts').innerHTML='';$('#qfb').textContent='';tried=false;if(n==qs.length){$('#q').textContent=`🏆 You scored ${score} / ${n}`;add('#opts','Play again',()=>{n=score=0;quiz()});return}
+const [q,o,a]=qs[n];$('#q').textContent=q;o.forEach((t,i)=>{const b=add('#opts',t,()=>{if(i==a){b.className='g';if(!tried)score++;tried=true;$$('#opts button').forEach(x=>x.disabled=true);setTimeout(()=>{n++;quiz()},900)}else{b.className='r';tried=true;$('#qfb').textContent='Try again'}})})}quiz();
+</script></body></html>
